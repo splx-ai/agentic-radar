@@ -3,6 +3,7 @@ import os
 from typing import List, Tuple
 
 from ...analysis.analyze import Analyzer
+from ...analysis.utils import walk_json_files
 from ...graph import GraphDefinition
 from .converter import convert_connections, convert_nodes
 from .models import N8nConnection, N8nNode
@@ -19,23 +20,19 @@ class N8nAnalyzer(Analyzer):
         n8n_nodes = []
         n8n_connections = []
         workflow_name = ""
-        for root, _, files in os.walk(root_directory):
-            for file in files:
-                if file.endswith(".json"):
-                    file_path = os.path.join(root, file)
-                    with open(file_path, "r", encoding="utf-8") as f:
-                        config = json.load(f)
-                        if config.get("nodes", False) and config.get(
-                            "connections", False
-                        ):
-                            n8n_nodes.extend(parse_n8n_nodes(config.get("nodes")))
-                            n8n_connections.extend(
-                                parse_n8n_connections(config.get("connections"))
-                            )
-                            if config.get("name", False):
-                                workflow_name = config.get("name")
-                            else:
-                                workflow_name = file.strip(".json")
+        for file_path in walk_json_files(root_directory):
+            file = os.path.basename(file_path)
+            with open(file_path, "r", encoding="utf-8") as f:
+                config = json.load(f)
+                if config.get("nodes", False) and config.get("connections", False):
+                    n8n_nodes.extend(parse_n8n_nodes(config.get("nodes")))
+                    n8n_connections.extend(
+                        parse_n8n_connections(config.get("connections"))
+                    )
+                    if config.get("name", False):
+                        workflow_name = config.get("name")
+                    else:
+                        workflow_name = file.strip(".json")
 
         return n8n_nodes, n8n_connections, workflow_name
 
