@@ -3,6 +3,8 @@ import json
 import os
 from typing import Dict, Tuple, Union
 
+from agentic_radar.analysis.utils import walk_python_files_and_notebooks
+
 
 def get_source_from_file(filepath: str) -> str:
     """
@@ -44,20 +46,19 @@ def build_global_registry(
     """
     global_functions: Dict[str, Union[ast.FunctionDef, ast.AsyncFunctionDef]] = {}
     global_variables: Dict[str, Union[ast.List, ast.Dict]] = {}
-    for dirpath, _, filenames in os.walk(root_dir):
-        for filename in filenames:
-            if filename.endswith(".py") or filename.endswith(".ipynb"):
-                fullpath = os.path.join(dirpath, filename)
-                module_name = derive_module_name(dirpath, filename, root_dir)
-                local_functions, local_variables = parse_for_top_level_defs(
-                    fullpath, module_name
-                )
+    for fullpath in walk_python_files_and_notebooks(root_dir):
+        dirpath = os.path.dirname(fullpath)
+        filename = os.path.basename(fullpath)
+        module_name = derive_module_name(dirpath, filename, root_dir)
+        local_functions, local_variables = parse_for_top_level_defs(
+            fullpath, module_name
+        )
 
-                for function_name, function_def in local_functions.items():
-                    global_functions[function_name] = function_def
+        for function_name, function_def in local_functions.items():
+            global_functions[function_name] = function_def
 
-                for variable_name, variable_def in local_variables.items():
-                    global_variables[variable_name] = variable_def
+        for variable_name, variable_def in local_variables.items():
+            global_variables[variable_name] = variable_def
 
     return global_functions, global_variables
 
