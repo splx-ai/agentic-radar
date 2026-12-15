@@ -2,6 +2,24 @@ import os
 from typing import Generator, Optional
 
 
+def is_within_directory(directory: str, path: str) -> bool:
+    """
+    Check whether ``path`` resolves to a location inside ``directory``.
+
+    Both paths are resolved with :func:`os.path.realpath`, so a symlink that
+    points outside of ``directory`` is reported as not contained. This is used
+    to keep the analyzers from reading files outside the user-provided input
+    directory.
+    """
+    real_directory = os.path.realpath(directory)
+    real_path = os.path.realpath(path)
+    try:
+        return os.path.commonpath([real_directory, real_path]) == real_directory
+    except ValueError:
+        # Paths on different Windows drives can never be contained.
+        return False
+
+
 def walk_files(
     root_dir: str, extensions: set[str], blacklist: Optional[list[str]] = None
 ) -> Generator[str, None, None]:
@@ -14,7 +32,10 @@ def walk_files(
             _, file_ext = os.path.splitext(file)
             # Only yield files with certain extensions
             if file_ext in extensions:
-                yield os.path.join(root, file)
+                file_path = os.path.join(root, file)
+                # Skip files that resolve outside of root_dir via symlinks
+                if is_within_directory(root_dir, file_path):
+                    yield file_path
 
 
 def walk_python_files(

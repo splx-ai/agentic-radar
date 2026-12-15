@@ -4,6 +4,7 @@ from typing import List, Tuple
 
 from ...analysis.analyze import Analyzer
 from ...graph import GraphDefinition
+from ..utils import is_within_directory
 from .converter import convert_connections, convert_nodes
 from .models import N8nConnection, N8nNode
 from .parsing import parse_n8n_connections, parse_n8n_nodes
@@ -23,6 +24,9 @@ class N8nAnalyzer(Analyzer):
             for file in files:
                 if file.endswith(".json"):
                     file_path = os.path.join(root, file)
+                    # Skip files that resolve outside of root_directory via symlinks
+                    if not is_within_directory(root_directory, file_path):
+                        continue
                     with open(file_path, "r", encoding="utf-8") as f:
                         config = json.load(f)
                         if config.get("nodes", False) and config.get(

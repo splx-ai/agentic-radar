@@ -3,6 +3,8 @@ import json
 import os
 from typing import Dict, Tuple, Union
 
+from ..utils import is_within_directory
+
 
 def get_source_from_file(filepath: str) -> str:
     """
@@ -48,6 +50,9 @@ def build_global_registry(
         for filename in filenames:
             if filename.endswith(".py") or filename.endswith(".ipynb"):
                 fullpath = os.path.join(dirpath, filename)
+                # Skip files that resolve outside of root_dir via symlinks
+                if not is_within_directory(root_dir, fullpath):
+                    continue
                 module_name = derive_module_name(dirpath, filename, root_dir)
                 local_functions, local_variables = parse_for_top_level_defs(
                     fullpath, module_name
