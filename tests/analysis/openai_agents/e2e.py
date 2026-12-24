@@ -167,3 +167,32 @@ def test_assigned_multiple_mcp_then_async_with_multiple(analyzer, code_workspace
     assert {"AssignedMulti", "fs_assigned", "http_assigned"}.issubset(nodes.keys())
     _assert_agent_to_mcp("AssignedMulti", "fs_assigned", outgoing)
     _assert_agent_to_mcp("AssignedMulti", "http_assigned", outgoing)
+
+
+def test_unrecognized_handoff_assignment_does_not_abort_scan(analyzer, code_workspace, capsys):
+    code = """
+    from agents import Agent, handoff
+
+    billing_handoff = handoff(Agent(name="Billing"))
+    support = Agent(name="Support")
+    triage = Agent(name="Triage", handoffs=[support])
+    """
+    root = code_workspace({"proj/inline_handoff.py": code})
+    graph, nodes, outgoing = _run(analyzer, root)
+    assert {"Support", "Triage"}.issubset(nodes.keys())
+    assert "Support" in outgoing["Triage"]
+    assert "Invalid handoff definition" in capsys.readouterr().out
+
+
+def test_unrecognized_handoff_in_list_does_not_abort_scan(analyzer, code_workspace, capsys):
+    code = """
+    from agents import Agent
+
+    support = Agent(name="Support")
+    triage = Agent(name="Triage", handoffs=[agents_by_name["billing"], support])
+    """
+    root = code_workspace({"proj/subscript_handoff.py": code})
+    graph, nodes, outgoing = _run(analyzer, root)
+    assert {"Support", "Triage"}.issubset(nodes.keys())
+    assert "Support" in outgoing["Triage"]
+    assert "Could not parse agent handoff node" in capsys.readouterr().out
