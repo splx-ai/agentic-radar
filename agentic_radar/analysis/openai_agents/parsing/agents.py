@@ -61,7 +61,7 @@ class AgentsVisitor(ast.NodeVisitor):
     def _visit_handoff_assignment(self, node: ast.Assign) -> None:
         try:
             handoff = self._extract_handoff(node.value)
-        except InvalidHandoffDefinitionError as e:
+        except (InvalidHandoffDefinitionError, ValueError, TypeError) as e:
             print(f"Invalid handoff definition: {ast.dump(node.value)}. Error: {e}")
             return
 
@@ -169,7 +169,7 @@ class AgentsVisitor(ast.NodeVisitor):
             try:
                 handoff = self._extract_handoff(handoff_node)
                 handoffs.append(handoff)
-            except ValueError as e:
+            except (ValueError, TypeError) as e:
                 print(
                     f"Could not parse agent handoff node {ast.dump(handoff_node)}. Error: {e}"
                 )
